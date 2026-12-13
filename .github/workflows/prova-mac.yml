@@ -15,6 +15,14 @@ jobs:
           xcodebuild -project Cancello.xcodeproj -target CancelloMac -configuration Release \
             SYMROOT="$PWD/build" ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO build
+      - name: Diagnosi app
+        run: |
+          A=build/Release/Cancello.app
+          ls -la "$A/Contents" "$A/Contents/MacOS" || true
+          echo "::warning::INFO $(plutil -convert json -o - $A/Contents/Info.plist)"
+          echo "::warning::BUILD $(vtool -show-build $A/Contents/MacOS/* 2>&1 | tr '\n' ' ')"
+          echo "::warning::LIBS $(otool -L $A/Contents/MacOS/* 2>&1 | tr '\n' ' ' | cut -c1-900)"
+          echo "::warning::SIGN $(codesign -dv $A 2>&1 | tr '\n' ' ')"
       - name: Crea il .dmg
         run: hdiutil create -volname "Cancello PROVA" -srcfolder build/Release/Cancello.app -ov -format UDZO Cancello-PROVA-Mac.dmg
       - uses: actions/upload-artifact@v4
