@@ -35,6 +35,7 @@ struct SchermataPrincipale: View {
     @State private var esitoOK = true
     @State private var mostraImpostazioni = false
     @State private var mostraRegistro = true
+    @State private var indirizzoIncollato = ""
 
     private let orologio = Timer.publish(every: 0.2, on: .main, in: .common).autoconnect()
 
@@ -53,7 +54,12 @@ struct SchermataPrincipale: View {
                     if let d = cam.immagine, let img = immagineDa(d) {
                         img.resizable().aspectRatio(contentMode: .fit)
                     } else {
-                        Text("Collegamento alla telecamera…").foregroundColor(.white)
+                        Text(imp.camUtente.isEmpty
+                             ? "Apri Impostazioni e incolla l'indirizzo dell'immagine della telecamera"
+                             : cam.stato)
+                            .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .padding(12)
                     }
                 }
                 .aspectRatio(16.0 / 9.0, contentMode: .fit)
@@ -124,6 +130,11 @@ struct SchermataPrincipale: View {
     private var impostazioni: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Telecamera").font(.headline)
+            Text("Incolla qui l'indirizzo completo dell'immagine (quello con user= e pwd=) e premi Invio:")
+                .font(.system(size: 12)).foregroundColor(.secondary)
+            TextField("http://192.168.1.116:85/snapshot.cgi?user=…&pwd=…", text: $indirizzoIncollato, onCommit: usaIndirizzo)
+                .textFieldStyle(RoundedBorderTextFieldStyle())
+            Button("Usa questo indirizzo") { usaIndirizzo() }
             campo("Indirizzo (IP:porta)", $imp.camHost)
             campo("Utente", $imp.camUtente)
             campo("Password", $imp.camPassword)
@@ -132,11 +143,12 @@ struct SchermataPrincipale: View {
 
             Text("Relè del cancello").font(.headline).padding(.top, 8)
             campo("Indirizzo IP del relè", $imp.releIP)
-            Picker("Modalità", selection: $imp.releModo) {
-                Text("Automatica").tag(0)
-                Text("DIY").tag(1)
-                Text("eWeLink cifrata").tag(2)
-            }.pickerStyle(SegmentedPickerStyle())
+            Text("Modalità").font(.system(size: 12)).foregroundColor(.secondary)
+            HStack(spacing: 6) {
+                sceltaModo("Automatica", 0)
+                sceltaModo("DIY", 1)
+                sceltaModo("eWeLink cifrata", 2)
+            }
             campo("ID dispositivo eWeLink (10 caratteri)", $imp.releDeviceID)
             campo("Chiave dispositivo (devicekey)", $imp.releChiave)
             Button("Controlla il relè (diagnosi)") {
@@ -148,6 +160,40 @@ struct SchermataPrincipale: View {
         .padding(12)
         .background(Color.gray.opacity(0.12))
         .cornerRadius(10)
+    }
+
+    private func sceltaModo(_ titolo: String, _ valore: Int) -> some View {
+        Button(action: { imp.releModo = valore }) {
+            Text(titolo)
+                .font(.system(size: 13, weight: imp.releModo == valore ? .bold : .regular))
+                .foregroundColor(imp.releModo == valore ? .white : .primary)
+                .padding(.vertical, 6).padding(.horizontal, 10)
+                .background(imp.releModo == valore ? Color.blue : Color.gray.opacity(0.25))
+                .cornerRadius(6)
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+
+    /// Ricava indirizzo, utente e password da un indirizzo completo incollato.
+    private func usaIndirizzo() {
+        let t = indirizzoIncollato.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let c = URLComponents(string: t), let host = c.host else {
+            reg.scrivi("Indirizzo incollato non valido"); return
+        }
+        imp.camHost = c.port.map { "\(host):\($0)" } ?? host
+        let q = c.queryItems ?? []
+        let u = q.first { ["user", "usr", "username"].contains($0.name.lowercased()) }?.value
+        let p = q.first { ["pwd", "pass", "password"].contains($0.name.lowercased()) }?.value
+        if let u = u { imp.camUtente = u }
+        if let p = p { imp.camPassword = p }
+        if u != nil || p != nil {
+            imp.camPercorso = "\(c.path)?user={U}&pwd={P}"
+        } else {
+            imp.camPercorso = c.path
+        }
+        reg.scrivi("Telecamera: indirizzo impostato (\(imp.camHost)\(c.path))")
+        indirizzoIncollato = ""
+        cam.riavvia()
     }
 
     private func campo(_ titolo: String, _ valore: Binding<String>) -> some View {
@@ -164,8 +210,8 @@ struct SchermataPrincipale: View {
             HStack {
                 Text("Registro").font(.headline)
                 Spacer()
-                Button("Copia") { copiaNegliAppunti(reg.testo) }
-                Button("Svuota") { reg.svuota() }
+                Button(action: { copiaNegliAppunti(reg.testo) }) { Text("Copia") }
+                Button(action: { reg.svuota() }) { Text("Svuota") }
             }
             ScrollView {
                 Text(reg.testo.isEmpty ? "—" : reg.testo)
