@@ -1,0 +1,32 @@
+name: Cancello - prova Mac (.dmg)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara il progetto
+        run: brew install xcodegen && xcodegen generate
+      - name: Compila app Mac (Intel + Apple Silicon, macOS 10.15+)
+        run: |
+          xcodebuild -project Cancello.xcodeproj -target CancelloMac -configuration Release \
+            SYMROOT="$PWD/build" ARCHS="x86_64 arm64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO build
+      - name: Crea il .dmg
+        run: hdiutil create -volname "Cancello PROVA" -srcfolder build/Release/Cancello.app -ov -format UDZO Cancello-PROVA-Mac.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cancello-PROVA-Mac
+          path: Cancello-PROVA-Mac.dmg
+  ios-controllo:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Controllo compilazione iPhone (nessun invio ad Apple)
+        run: |
+          xcodebuild -project Cancello.xcodeproj -target Cancello -configuration Release \
+            -sdk iphonesimulator SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build

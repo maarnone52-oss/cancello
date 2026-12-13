@@ -1,0 +1,51 @@
+name: Cancello
+options:
+  bundleIdPrefix: com.maurizioarnone
+  deploymentTarget:
+    iOS: "15.0"
+    macOS: "10.15"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+targets:
+  Cancello:
+    type: application
+    platform: iOS
+    sources: [Condiviso, iOS]
+    info:
+      path: iOS/Info.plist
+      properties:
+        CFBundleDisplayName: Cancello
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocalNetworkUsageDescription: "Serve per vedere la telecamera del cancello e comandare il cancello sulla Wi-Fi di casa."
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maurizioarnone.cancello
+        TARGETED_DEVICE_FAMILY: "1,2"
+  CancelloMac:
+    type: application
+    platform: macOS
+    sources: [Condiviso, macOS]
+    info:
+      path: macOS/Info.plist
+      properties:
+        CFBundleDisplayName: Cancello
+        LSMinimumSystemVersion: "10.15"
+        NSPrincipalClass: NSApplication
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_NAME: Cancello
+        PRODUCT_BUNDLE_IDENTIFIER: com.maurizioarnone.cancello.mac
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_IDENTITY: "-"
